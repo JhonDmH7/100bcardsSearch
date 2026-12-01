@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>技能候选姓名表 · 百亿卡片检索</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./names.js"></script>
+</head>
+<body>
+  <main class="names-page">
+    <nav class="page-nav" aria-label="工具页面">
+      <a href="./">查卡</a>
+      <a href="./names.html" aria-current="page">技能候选姓名表</a>
+    </nav>
+    <header class="page-heading">
+      <h1>技能候选姓名表</h1>
+      <p>按姓名查找 138 项技能中基础排名达到 SSR 及以上的人物 ID。技能能否显示还取决于卡片的年代和月龄。</p>
+    </header>
+    <section class="panel">
+      <form id="name-search" role="search">
+        <label for="name-input" class="stack">姓名</label>
+        <div class="name-search-controls">
+          <input id="name-input" type="search" placeholder="输入完整姓名" autocomplete="off" maxlength="100">
+          <button class="primary" type="submit" id="search-names" disabled>搜索</button>
+        </div>
+      </form>
+      <p id="name-status" class="hint" aria-live="polite">输入完整姓名，按原名精确搜索。</p>
+      <progress id="index-progress" hidden></progress>
+      <section id="selected-card" aria-labelledby="selected-heading" hidden>
+        <h2 id="selected-heading">选中的卡片</h2>
+        <p id="selected-status" class="hint" aria-live="polite"></p>
+        <div id="selected-result"></div>
+      </section>
+      <p id="select-hint" class="hint" hidden>点击表里的 ID，生成卡片和礼物码。</p>
+      <table id="name-table" hidden>
+        <thead><tr><th scope="col">人物 ID</th><th scope="col">姓名</th></tr></thead>
+        <tbody id="name-rows"></tbody>
+      </table>
+      <nav id="name-pagination" aria-label="姓名表分页" hidden>
+        <button id="name-previous" type="button">上一页</button>
+        <button id="name-next" type="button">下一页</button>
+      </nav>
+    </section>
+  </main>
+</body>
+</html>

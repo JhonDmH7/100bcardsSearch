@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>访问验证 · 百亿卡片检索</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./access.js"></script>
+</head>
+<body>
+  <main class="access-page">
+    <section class="panel" aria-labelledby="access-heading">
+      <h1 id="access-heading">访问验证</h1>
+      <div class="access-picture"><img src="./access-image.png" width="373" height="487" alt="钢铁侠看向一侧"></div>
+      <form id="access-form">
+        <label id="access-question" class="stack" for="access-answer">正在出题…</label>
+        <input id="access-answer" name="answer" autocomplete="off" maxlength="100" required>
+        <div class="actions">
+          <button id="access-submit" class="primary" type="submit" disabled>验证</button>
+          <button id="access-change" type="button" disabled>换一题</button>
+        </div>
+        <p id="access-status" class="hint" aria-live="polite"></p>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

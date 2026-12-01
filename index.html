@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>百亿卡片检索</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <main>
+    <nav class="page-nav" aria-label="工具页面">
+      <a href="./" aria-current="page">查卡</a>
+      <a href="./names.html">技能候选姓名表</a>
+    </nav>
+    <header class="page-heading">
+      <h1>百亿卡片检索</h1>
+      <p>按原版姓名查找人物，查看卡片并复制礼物码。</p>
+    </header>
+
+    <div class="layout">
+      <form id="filters" class="panel">
+        <h2>检索条件</h2>
+        <label class="stack">完整姓名
+          <input name="name" placeholder="例如 李白" autocomplete="off" maxlength="100" required>
+        </label>
+        <label class="stack">出生年份
+          <input type="number" name="year" value="1990" required>
+        </label>
+        <p class="hint">公元前年份用负数。例如 −221 表示公元前 221 年。</p>
+        <fieldset>
+          <legend>文化</legend>
+          <div class="quick">
+            <button type="button" id="china" class="text-button">只选中国</button>
+            <button type="button" id="all" class="text-button">全选</button>
+            <button type="button" id="clear" class="text-button">清空</button>
+          </div>
+          <div class="choices culture-grid" id="cultures"></div>
+        </fieldset>
+        <fieldset><legend>性别</legend>
+          <div class="choices">
+            <label><input type="radio" name="sex" value="m" checked> 男</label>
+            <label><input type="radio" name="sex" value="f"> 女</label>
+          </div>
+        </fieldset>
+        <fieldset class="age-filter">
+          <legend>月龄</legend>
+          <label class="option"><input type="checkbox" name="anyAge" checked> 任意月龄</label>
+          <div id="age-range" hidden>
+            <div class="stack">
+              <label for="age-min">最小月龄</label>
+              <div class="age-row">
+                <input id="age-min" name="ageMin" type="number" min="0" max="2047" placeholder="不限" disabled>
+                <output id="age-min-text" for="age-min" aria-live="polite">—</output>
+              </div>
+            </div>
+            <div class="stack">
+              <label for="age-max">最大月龄</label>
+              <div class="age-row">
+                <input id="age-max" name="ageMax" type="number" min="0" max="2047" placeholder="不限" disabled>
+                <output id="age-max-text" for="age-max" aria-live="polite">—</output>
+              </div>
+            </div>
+            <p class="hint">可单独留空任一端。上下限填一样可指定一个月龄。</p>
+          </div>
+        </fieldset>
+        <fieldset class="age-filter">
+          <legend>寿命上限</legend>
+          <div class="age-row">
+            <input id="life-max" name="lifeMax" type="number" min="0" max="2047"
+              aria-label="寿命上限，以月计算" placeholder="不限，单位为月">
+            <output id="life-max-text" for="life-max" aria-live="polite">—</output>
+          </div>
+          <p class="hint">限制一生总寿命。填写后，寿命未详的人物会被排除。</p>
+        </fieldset>
+        <div class="actions">
+          <button id="estimate" type="submit">预估计算量</button>
+          <button id="search" type="button" class="primary" disabled>开始检索</button>
+          <button id="cancel" type="button" hidden>停止检索</button>
+        </div>
+      </form>
+
+      <section class="main-output" aria-label="进度和结果">
+        <section class="panel estimate">
+          <h2>预检与估时</h2>
+          <p id="precheck" aria-live="polite">输入姓名并预估计算量。</p>
+          <dl id="metrics" hidden>
+            <div><dt>预设匹配</dt><dd id="fixed"></dd></div>
+            <div><dt>需扫描的 ID</dt><dd id="total"></dd></div>
+            <div><dt>完整扫描估时</dt><dd id="time"></dd></div>
+          </dl>
+          <p id="sample" class="hint"></p>
+          <p id="plan" class="hint"></p>
+        </section>
+        <section class="panel results">
+          <h2>卡片结果</h2>
+          <p id="status" aria-live="polite">尚未开始检索。</p>
+          <progress id="progress" max="1" value="0" hidden></progress>
+          <div id="cards"></div>
+          <nav id="pagination" aria-label="结果分页" hidden>
+            <button id="previous-page" type="button">上一页</button>
+            <span id="page-label"></span>
+            <button id="next-page" type="button">下一页</button>
+          </nav>
+        </section>
+        <section class="panel converter" aria-labelledby="convert-title">
+          <h2 id="convert-title">年龄换算</h2>
+          <div class="converter-fields">
+            <label class="stack">年<input id="convert-years" type="number" min="0" step="1" inputmode="numeric"></label>
+            <label class="stack">月<input id="convert-remainder" type="number" min="0" max="11" step="1" inputmode="numeric"></label>
+            <span aria-hidden="true">=</span>
+            <label class="stack">总月数<input id="convert-months" type="number" min="0" step="1" inputmode="numeric"></label>
+          </div>
+          <p id="convert-note" class="hint" aria-live="polite">可从任意一边输入。</p>
+        </section>
+        <details class="panel guide">
+          <summary>哪些条件会让检索更快？</summary>
+          <ul>
+            <li><strong>出生年和最低月龄</strong>。号码按出生时间排。出生太晚的人达不到最低月龄，工具可以跳过那一整段号码。</li>
+            <li><strong>姓名、文化和性别</strong>。先看对应姓名库能不能拼出名字。拼不出来就整段跳过，拼得出来时还要检查号码。</li>
+            <li><strong>最高月龄和寿命上限</strong>。通常要找到同名的人才知道能否通过。先筛寿命，可以少算不符合条件的完整卡片。对普通人物，寿命上限如果不大于最低月龄，也能直接排除整段。</li>
+          </ul>
+        </details>
+      </section>
+    </div>
+    <footer id="version"></footer>
+  </main>
+</body>
+</html>
