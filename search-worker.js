@@ -1,9 +1,8 @@
 import './rules.js';
+import { resultPageSize, searchWithinBudget } from './search-job.js';
 
 const engine = globalThis.api;
 const chunkSize = 100_000;
-const resultLimit = 5;
-const yieldControl = () => new Promise(resolve => setTimeout(resolve, 0));
 let job;
 let sequence = 0;
 
@@ -22,29 +21,21 @@ function validated(raw) {
 }
 
 async function lookup(current, query, prepared) {
-  function collect(ids) {
-    for (const id of ids) {
-      if (current.cards.length === resultLimit) break;
-      const card = engine.card(id, query.ages, query);
-      if (card) current.cards.push(card);
-    }
-  }
   try {
-    collect(prepared.fixedHits.map(hit => hit.id));
-    for (let from = prepared.start; from < prepared.end && current.cards.length < resultLimit;) {
-      await yieldControl();
-      if (current.state !== 'running') return;
-      const to = Math.min(from + chunkSize, prepared.end);
-      collect(engine.scan(from, to, prepared.profiles, query.sex, engine.normal(query.name)));
-      current.checked += to - from;
-      from = to;
-    }
-    current.state = current.cards.length === resultLimit ? 'limit' : 'complete';
+    const result = await searchWithinBudget(engine, query, prepared, {
+      started: current.started,
+      isCancelled: () => current.state !== 'running',
+      publish({ checked, cards }) {
+        current.checked = checked;
+        current.cards.push(...cards);
+      },
+    });
+    if (current.state === 'running') Object.assign(current, result);
   } catch (error) {
     current.state = 'error';
     current.error = error.message;
+    current.ended = performance.now();
   }
-  current.ended = performance.now();
 }
 
 function dispatch(path, method, raw) {
@@ -74,13 +65,18 @@ function dispatch(path, method, raw) {
     void lookup(job, query, prepared);
     return { ...summary, id: job.id };
   }
-  const match = /^search\/(\d+)(?:\?.*)?$/.exec(path);
+  const [route, params] = path.split('?');
+  const match = /^search\/(\d+)$/.exec(route);
   if (!match || match[1] !== job?.id) throw Error('找不到检索任务。');
   if (method === 'DELETE' && job.state === 'running') {
     job.state = 'cancelled';
     job.ended = performance.now();
   }
-  return { ...job, found: job.cards.length, pageSize: 10,
+  const page = Number(new URLSearchParams(params).get('page') ?? 0);
+  if (!Number.isSafeInteger(page) || page < 0) throw Error('页码无效。');
+  const { cards, ...status } = job;
+  return { ...status, cards: cards.slice(page * resultPageSize, (page + 1) * resultPageSize),
+    found: cards.length, pageSize: resultPageSize,
     seconds: ((job.ended ?? performance.now()) - job.started) / 1000 };
 }
 

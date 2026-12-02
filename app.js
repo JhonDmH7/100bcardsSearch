@@ -104,7 +104,7 @@ function estimateShown(result) {
   get('metrics').hidden = false;
   get('sample').textContent = result.samples ?
     '本机试算 ' + count(result.samples) + ' 个 ID，用时 ' + (result.elapsed / 1000).toFixed(2) +
-      ' 秒。估时按完整检索外推，找到 5 张会提前结束。' : '';
+      ' 秒。估算的是扫完整个范围的时间，实际每次最多检索 30 秒。' : '';
   const steps = [];
   if (result.beforeAge > result.afterAge) {
     steps.push('根据月龄或寿命限制，普通人物 ID 从 ' + count(result.beforeAge) + ' 缩到 ' + count(result.afterAge) + '。');
@@ -139,7 +139,7 @@ async function poll() {
       ' 个 ID，找到 ' + count(result.found) + ' 张卡，用时 ' + duration(result.seconds) + '。';
     const states = {
       running: '正在检索。', complete: result.found ? '当前范围已查完。' : '当前范围内没有符合条件的卡。',
-      limit: '已找到 5 张，检索结束。',
+      timeout: '已到 30 秒，保留已找到的卡片。结果可能不完整。',
       cancelled: '检索已停止。', error: '检索失败。' + (result.error ?? ''),
     };
     get('status').textContent = states[result.state] + detail;
