@@ -2,6 +2,7 @@ import { browserApi as api } from './browser-api.js';
 import { requireQuiz } from './gate.js';
 await requireQuiz('index.html');
 import { createCardView, labels, months } from './card-view.js';
+import { cultureNames, renderNameSuggestions } from './name-suggestions.js';
 
 const get = id => document.getElementById(id);
 const form = get('filters');
@@ -19,7 +20,7 @@ let previewRequest = 0;
 const nameField = form.elements.name;
 const preview = get('name-preview');
 const suggestions = get('name-suggestions');
-const cultureNames = keys => keys.map(key => labels[key] ?? key).join('、');
+let cultureYears = {};
 
 function duration(seconds) {
   if (seconds < 1) return seconds ? '不到 1 秒' : '无需扫描';
@@ -33,8 +34,7 @@ function scheduleNamePreview(ready = true) {
   const request = ++previewRequest;
   const name = nameField.value.trim();
   preview.textContent = '';
-  suggestions.replaceChildren();
-  suggestions.hidden = true;
+  renderNameSuggestions(suggestions);
   if (!ready || !name) return;
   previewTimer = setTimeout(async () => {
     try {
@@ -44,23 +44,7 @@ function scheduleNamePreview(ready = true) {
         preview.textContent = candidates.length
           ? '找到 ' + candidates.length + ' 个拼音候选，点选姓名后即可查卡。'
           : '姓名库和预设人物里没有匹配这个拼音的中文姓名。';
-        for (const candidate of candidates) {
-          const row = document.createElement('li');
-          const button = document.createElement('button');
-          button.type = 'button';
-          button.dataset.name = candidate.name;
-          button.disabled = waiting;
-          button.textContent = candidate.name;
-          const details = document.createElement('span');
-          details.textContent = [
-            candidate.cultures.length && '姓名库 · ' + cultureNames(candidate.cultures),
-            candidate.presets.length && '预设 · ' + cultureNames(candidate.presets),
-          ].filter(Boolean).join(' ／ ');
-          button.append(details);
-          row.append(button);
-          suggestions.append(row);
-        }
-        suggestions.hidden = candidates.length === 0;
+        renderNameSuggestions(suggestions, candidates, waiting);
         return;
       }
       const poolNote = cultures.length
@@ -83,6 +67,26 @@ suggestions.addEventListener('click', event => {
   nameField.focus();
   nameField.dispatchEvent(new Event('input', { bubbles: true }));
 });
+
+function updateYearHint() {
+  const list = get('culture-year-ranges');
+  const selected = [...form.querySelectorAll('[name=culture]:checked')];
+  const year = form.elements.year.valueAsNumber;
+  const showYear = value => value < 0 ? '公元前 ' + count(-value) + ' 年' : count(value) + ' 年';
+  list.replaceChildren(...selected.map(({ value }) => {
+    const row = document.createElement('li');
+    const range = cultureYears[value];
+    row.textContent = (labels[value] ?? value) + '　' +
+      (range ? range.map(showYear).join(' 至 ') : '暂无年份范围');
+    return row;
+  }));
+  const known = selected.map(({ value }) => cultureYears[value]);
+  get('culture-year-note').textContent = !known.length ? '选择文化后可查看出生年范围。' :
+    known.every(Boolean) && Number.isInteger(year) && year !== 0 &&
+      known.every(([start, end]) => year < start || year > end)
+      ? '填写的年份超出所选文化的范围。预设人物以卡片资料为准。'
+      : '以下是规则生成人物的范围。预设人物以卡片资料为准。';
+}
 
 function invalidate() {
   query = null;
@@ -226,7 +230,8 @@ async function poll() {
   lock(false);
 }
 
-form.addEventListener('input', () => {
+form.addEventListener('input', event => {
+  if (['culture', 'year'].includes(event.target.name)) updateYearHint();
   updateAgeInputs();
   invalidate();
 });
@@ -298,6 +303,7 @@ get('next-page').addEventListener('click', () => changePage(1));
 lock(true);
 try {
   const config = await api('config');
+  cultureYears = config.cultureYears ?? {};
   for (const profile of config.cultures) {
     const label = document.createElement('label');
     const input = document.createElement('input');
@@ -306,11 +312,13 @@ try {
     get('cultures').append(label);
   }
   [form.elements.year.min, form.elements.year.max] = config.bounds;
+  updateYearHint();
   for (const id of ['china', 'all', 'clear']) {
     get(id).addEventListener('click', () => {
       for (const input of form.querySelectorAll('[name=culture]')) {
         input.checked = id === 'all' || (id === 'china' && input.value.startsWith('china'));
       }
+      updateYearHint();
       invalidate();
     });
   }

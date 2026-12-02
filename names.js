@@ -2,6 +2,7 @@ import { browserApi } from './browser-api.js';
 import { createCardView } from './card-view.js';
 import { requireQuiz } from './gate.js';
 import { nameShard, normalName } from './name-shard.js';
+import { renderNameSuggestions } from './name-suggestions.js';
 
 await requireQuiz('names.html');
 
@@ -9,6 +10,7 @@ const get = id => document.getElementById(id);
 const input = get('name-input');
 const rows = get('name-rows');
 const status = get('name-status');
+const suggestions = get('index-name-suggestions');
 const format = new Intl.NumberFormat('zh-CN');
 const buckets = new Map();
 const size = 50;
@@ -91,17 +93,29 @@ async function search() {
   clearTimeout(timer);
   const request = ++searchRequest;
   const key = normalName(input.value);
+  renderNameSuggestions(suggestions);
   page = 0;
   ids = [];
   await renderPage(request);
-  status.textContent = key ? '正在读取姓名分片。' : '输入完整姓名，按原名精确搜索。';
+  status.textContent = key ? '正在查询姓名。' : '输入完整姓名或拼音。';
   if (!key) return;
   try {
+    let candidates;
+    if (/\p{Script=Latin}/u.test(key)) {
+      ({ candidates } = await browserApi('name-preview', 'POST', { name: key }));
+      if (request !== searchRequest) return;
+      if (candidates?.length) {
+        status.textContent = '找到 ' + candidates.length + ' 个拼音候选，点选姓名后查询对应 ID。';
+        renderNameSuggestions(suggestions, candidates);
+        return;
+      }
+    }
     const result = await loadShard(key);
     if (request !== searchRequest) return;
     const list = result.get(key);
     ids = list ? list.split(',').map(Number).sort((a, b) => a - b) : [];
-    status.textContent = '“' + input.value.trim() + '”共找到 ' + format.format(ids.length) + ' 个候选 ID。';
+    status.textContent = !ids.length && candidates ? '姓名库和预设人物里没有匹配这个拼音的中文姓名。' :
+      '“' + input.value.trim() + '”共找到 ' + format.format(ids.length) + ' 个候选 ID。';
     await renderPage(request);
   } catch (error) {
     if (request === searchRequest) status.textContent = error.message;
@@ -109,10 +123,20 @@ async function search() {
 }
 
 get('name-search').addEventListener('submit', event => { event.preventDefault(); void search(); });
-input.addEventListener('input', () => {
+function scheduleSearch(event) {
   searchRequest++;
   clearTimeout(timer);
-  timer = setTimeout(search, 180);
+  renderNameSuggestions(suggestions);
+  if (!event.isComposing) timer = setTimeout(search, 180);
+}
+input.addEventListener('input', scheduleSearch);
+input.addEventListener('compositionend', scheduleSearch);
+suggestions.addEventListener('click', event => {
+  const button = event.target.closest('button[data-name]');
+  if (!button) return;
+  input.value = button.dataset.name;
+  input.focus();
+  void search();
 });
 for (const [button, offset] of [['name-previous', -1], ['name-next', 1]]) {
   get(button).addEventListener('click', () => {

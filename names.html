@@ -21,11 +21,12 @@
       <form id="name-search" role="search">
         <label for="name-input" class="stack">姓名</label>
         <div class="name-search-controls">
-          <input id="name-input" type="search" placeholder="输入完整姓名" autocomplete="off" maxlength="100">
+          <input id="name-input" type="search" placeholder="输入完整姓名或拼音" autocomplete="off" maxlength="100" aria-describedby="name-status">
           <button class="primary" type="submit" id="search-names" disabled>搜索</button>
         </div>
       </form>
-      <p id="name-status" class="hint" aria-live="polite">输入完整姓名，按原名精确搜索。</p>
+      <p id="name-status" class="hint" aria-live="polite">输入完整姓名或拼音。</p>
+      <ul id="index-name-suggestions" class="name-suggestions" aria-label="拼音姓名候选" hidden></ul>
       <progress id="index-progress" hidden></progress>
       <section id="selected-card" aria-labelledby="selected-heading" hidden>
         <h2 id="selected-heading">选中的卡片</h2>

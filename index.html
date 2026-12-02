@@ -25,11 +25,15 @@
           <input name="name" placeholder="例如 李白、li bai、孙peng" autocomplete="off" maxlength="100" aria-describedby="name-preview" required>
         </label>
         <p id="name-preview" class="hint" aria-live="polite"></p>
-        <ul id="name-suggestions" aria-label="拼音姓名候选" hidden></ul>
+        <ul id="name-suggestions" class="name-suggestions" aria-label="拼音姓名候选" hidden></ul>
         <label class="stack">出生年份
-          <input type="number" name="year" value="1990" required>
+          <input type="number" name="year" value="1990" aria-describedby="year-format culture-year-note" required>
         </label>
-        <p class="hint">公元前年份用负数。例如 −221 表示公元前 221 年。</p>
+        <p id="year-format" class="hint">公元前年份用负数。例如 −221 表示公元前 221 年。</p>
+        <div class="year-hint">
+          <p id="culture-year-note" class="hint" aria-live="polite">选择文化后可查看出生年范围。</p>
+          <ul id="culture-year-ranges" aria-label="所选文化的出生年范围"></ul>
+        </div>
         <fieldset>
           <legend>文化</legend>
           <div class="quick">

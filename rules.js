@@ -6239,6 +6239,26 @@ globalThis.api = { bounds, cultures: Object.keys(NAME_POOLS), fixed, normal, pre
 
 
 globalThis.api.namePools = NAME_POOLS;
+// Inclusive birth years from culturalProfile and nationalProfile, in the original internal calendar.
+// Fixed historical figures and hand-made cards do not follow these intervals.
+const cultureYearRules = {
+  early: [null, 999], chinaEarly: china.chinaEarly, chinaImperial: china.chinaImperial, chinaModern: [1949],
+  japan: [601], korea: [-299], india: [-1500], tamil: [-300], southasiaMuslim: [1200],
+  westAncient: [-3199, -201], iran: [-750, 649], persian: [650], west: [640], turkish: [1100],
+  mediterranean: [-900, 649], europe: [500], british: [500], iberian: [500],
+  italian: [500], french: [500], russian: [500],
+  egypt: [-3100, -301], nileLate: [-300, 639], africa: [300], eastafrica: [1000], swahili: [951],
+  southeast: [500, 1939], indoModern: [1940], vietnam: [900], thai: [900], filipino: [1600],
+  americaEarly: [-1500, 1499], andes: [-1500, 1499], spanish: [1500], brazil: [1500],
+  north: [1620], ocean: [1000],
+};
+globalThis.api.cultureYears = Object.fromEntries(Object.keys(NAME_POOLS).map(key => {
+  const interval = cultureYearRules[key];
+  return [key, interval ? [
+    Math.max(bounds[0], interval[0] == null ? bounds[0] : displayYear(interval[0])),
+    Math.min(bounds[1], interval[1] == null ? bounds[1] : displayYear(interval[1])),
+  ] : null];
+}));
 globalThis.api.namePreview = name => {
   const target = normal(name);
   if (!target) return { cultures: [], presets: [] };
