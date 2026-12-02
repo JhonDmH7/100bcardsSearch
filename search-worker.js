@@ -1,5 +1,5 @@
 import './rules.js';
-import { resultPageSize, searchWithinBudget } from './search-job.js';
+import { addCardsByRarity, resultPageSize, searchWithinBudget } from './search-job.js';
 
 const engine = globalThis.api;
 const chunkSize = 100_000;
@@ -27,7 +27,7 @@ async function lookup(current, query, prepared) {
       isCancelled: () => current.state !== 'running',
       publish({ checked, cards }) {
         current.checked = checked;
-        current.cards.push(...cards);
+        addCardsByRarity(current.cards, cards);
       },
     });
     if (current.state === 'running') Object.assign(current, result);

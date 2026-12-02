@@ -2,6 +2,13 @@ export const searchBudgetMs = 30_000;
 export const resultPageSize = 10;
 const scanBatch = 50_000;
 const finalBatch = 1_000;
+const rarityRank = { N: 0, R: 1, SR: 2, SSR: 3, UR: 4 };
+
+export function addCardsByRarity(results, cards) {
+  if (!cards.length) return;
+  results.push(...cards);
+  results.sort((a, b) => rarityRank[b.rarity] - rarityRank[a.rarity]);
+}
 
 export async function searchWithinBudget(engine, query, range, {
   started = performance.now(), publish, isCancelled = () => false,

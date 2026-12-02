@@ -10,9 +10,8 @@ const count = value => integer.format(value);
 let query;
 let waiting = false;
 let job;
-let rendered = 0;
 let page = 0;
-let displayedPage = -1;
+let visibleCards = new Map();
 let pollTimer;
 let pollRequest = 0;
 let previewTimer;
@@ -141,6 +140,20 @@ function estimateShown(result) {
   get('plan').textContent = steps.join(' ');
 }
 
+function renderResults(cards) {
+  const visible = new Map(cards.map(card => {
+    const key = card.id + ':' + card.age;
+    return [key, visibleCards.get(key) ?? createCardView(card)];
+  }));
+  const container = get('cards');
+  const nodes = [...visible.values()];
+  if (container.children.length !== nodes.length ||
+      nodes.some((node, index) => node !== container.children[index])) {
+    container.replaceChildren(...nodes);
+  }
+  visibleCards = visible;
+}
+
 async function poll() {
   if (!job) return;
   clearTimeout(pollTimer);
@@ -149,13 +162,7 @@ async function poll() {
   try {
     const result = await api('search/' + job + '?page=' + currentPage);
     if (request !== pollRequest) return;
-    if (displayedPage !== currentPage) {
-      get('cards').replaceChildren();
-      displayedPage = currentPage;
-      rendered = 0;
-    }
-    for (const card of result.cards.slice(rendered)) get('cards').append(createCardView(card));
-    rendered = result.cards.length;
+    renderResults(result.cards);
     const pages = Math.max(1, Math.ceil(result.found / result.pageSize));
     get('pagination').hidden = pages < 2;
     get('page-label').textContent = '第 ' + (currentPage + 1) + ' / ' + pages + ' 页';
@@ -218,8 +225,7 @@ get('search').addEventListener('click', async () => {
   pollRequest++;
   job = null;
   page = 0;
-  displayedPage = -1;
-  rendered = 0;
+  visibleCards.clear();
   get('cards').replaceChildren();
   get('pagination').hidden = true;
   get('status').textContent = '正在启动检索。';
