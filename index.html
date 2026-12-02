@@ -22,9 +22,10 @@
       <form id="filters" class="panel">
         <h2>检索条件</h2>
         <label class="stack">完整姓名
-          <input name="name" placeholder="例如 李白" autocomplete="off" maxlength="100" aria-describedby="name-preview" required>
+          <input name="name" placeholder="例如 李白、li bai、孙peng" autocomplete="off" maxlength="100" aria-describedby="name-preview" required>
         </label>
         <p id="name-preview" class="hint" aria-live="polite"></p>
+        <ul id="name-suggestions" aria-label="拼音姓名候选" hidden></ul>
         <label class="stack">出生年份
           <input type="number" name="year" value="1990" required>
         </label>

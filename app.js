@@ -18,6 +18,8 @@ let previewTimer;
 let previewRequest = 0;
 const nameField = form.elements.name;
 const preview = get('name-preview');
+const suggestions = get('name-suggestions');
+const cultureNames = keys => keys.map(key => labels[key] ?? key).join('、');
 
 function duration(seconds) {
   if (seconds < 1) return seconds ? '不到 1 秒' : '无需扫描';
@@ -31,16 +33,40 @@ function scheduleNamePreview(ready = true) {
   const request = ++previewRequest;
   const name = nameField.value.trim();
   preview.textContent = '';
+  suggestions.replaceChildren();
+  suggestions.hidden = true;
   if (!ready || !name) return;
   previewTimer = setTimeout(async () => {
     try {
-      const { cultures, presets } = await api('name-preview', 'POST', { name });
+      const { cultures, presets, candidates } = await api('name-preview', 'POST', { name });
       if (request !== previewRequest) return;
-      const namesOf = keys => keys.map(key => labels[key] ?? key).join('、');
+      if (candidates?.length || (candidates && !cultures.length && !presets.length)) {
+        preview.textContent = candidates.length
+          ? '找到 ' + candidates.length + ' 个拼音候选，点选姓名后即可查卡。'
+          : '姓名库和预设人物里没有匹配这个拼音的中文姓名。';
+        for (const candidate of candidates) {
+          const row = document.createElement('li');
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.dataset.name = candidate.name;
+          button.disabled = waiting;
+          button.textContent = candidate.name;
+          const details = document.createElement('span');
+          details.textContent = [
+            candidate.cultures.length && '姓名库 · ' + cultureNames(candidate.cultures),
+            candidate.presets.length && '预设 · ' + cultureNames(candidate.presets),
+          ].filter(Boolean).join(' ／ ');
+          button.append(details);
+          row.append(button);
+          suggestions.append(row);
+        }
+        suggestions.hidden = candidates.length === 0;
+        return;
+      }
       const poolNote = cultures.length
-        ? '姓名库可组合，文化包括' + namesOf(cultures) + '。'
+        ? '姓名库可组合，文化包括' + cultureNames(cultures) + '。'
         : '各文化的姓名库都无法组合这个姓名。';
-      preview.textContent = poolNote + (presets.length ? '命中预设人物，文化包括' + namesOf(presets) + '。' : '');
+      preview.textContent = poolNote + (presets.length ? '命中预设人物，文化包括' + cultureNames(presets) + '。' : '');
     } catch (error) {
       if (request === previewRequest) preview.textContent = '姓名库检查失败。' + error.message;
     }
@@ -50,6 +76,13 @@ function scheduleNamePreview(ready = true) {
 nameField.addEventListener('compositionstart', () => scheduleNamePreview(false));
 nameField.addEventListener('compositionend', () => scheduleNamePreview());
 nameField.addEventListener('input', event => scheduleNamePreview(!event.isComposing));
+suggestions.addEventListener('click', event => {
+  const button = event.target.closest('button[data-name]');
+  if (!button || waiting) return;
+  nameField.value = button.dataset.name;
+  nameField.focus();
+  nameField.dispatchEvent(new Event('input', { bubbles: true }));
+});
 
 function invalidate() {
   query = null;
@@ -61,7 +94,7 @@ function invalidate() {
 }
 
 function lock(active) {
-  for (const el of form.querySelectorAll('input, .quick button')) {
+  for (const el of form.querySelectorAll('input, .quick button, #name-suggestions button')) {
     el.disabled = active;
   }
   updateAgeInputs(active);

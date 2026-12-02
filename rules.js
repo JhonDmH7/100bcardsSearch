@@ -6238,6 +6238,7 @@ globalThis.api = { bounds, cultures: Object.keys(NAME_POOLS), fixed, normal, pre
   allSkillCandidateIds, indexNames };
 
 
+globalThis.api.namePools = NAME_POOLS;
 globalThis.api.namePreview = name => {
   const target = normal(name);
   if (!target) return { cultures: [], presets: [] };

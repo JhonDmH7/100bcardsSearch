@@ -1,4 +1,5 @@
 import './rules.js';
+import { previewName } from './name-pinyin.js';
 import { addCardsByRarity, resultPageSize, searchWithinBudget } from './search-job.js';
 
 const engine = globalThis.api;
@@ -40,7 +41,7 @@ async function lookup(current, query, prepared) {
 
 function dispatch(path, method, raw) {
   if (path === 'config') return { bounds: engine.bounds, cultures: engine.cultures, version: globalThis.rulesVersion };
-  if (path === 'name-preview') return engine.namePreview(raw.name);
+  if (path === 'name-preview') return previewName(engine, raw.name);
   if (path === 'names') return engine.indexNames(Float64Array.from(raw.ids));
   if (path === 'card') return engine.card(raw.id);
   if (method === 'POST' && (path === 'estimate' || path === 'search')) {
@@ -81,9 +82,9 @@ function dispatch(path, method, raw) {
     seconds: ((job.ended ?? performance.now()) - job.started) / 1000 };
 }
 
-globalThis.addEventListener('message', ({ data: request }) => {
+globalThis.addEventListener('message', async ({ data: request }) => {
   try {
-    globalThis.postMessage({ id: request.id, result: dispatch(request.path, request.method, request.data) });
+    globalThis.postMessage({ id: request.id, result: await dispatch(request.path, request.method, request.data) });
   } catch (error) {
     globalThis.postMessage({ id: request.id, error: error.message });
   }
