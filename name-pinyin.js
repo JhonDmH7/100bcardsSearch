@@ -1,4 +1,4 @@
-function normalizePinyin(text) {
+export function normalizePinyin(text) {
   return text.normalize('NFKC').toLowerCase().normalize('NFD')
     .replace(/u\u0308|u:/g, 'v')
     .replace(/\p{Mark}/gu, '')

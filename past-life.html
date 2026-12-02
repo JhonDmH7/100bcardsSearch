@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>前世名人 · 百亿卡片检索</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./past-life.js"></script>
+</head>
+<body>
+  <main class="names-page">
+    <nav class="page-nav" aria-label="工具页面">
+      <a href="./">查卡</a>
+      <a href="./names.html">技能候选姓名表</a>
+      <a href="./past-life.html" aria-current="page">前世名人</a>
+    </nav>
+    <header class="page-heading">
+      <h1>前世名人</h1>
+      <p>选中名人后，把对应文字粘贴到原版的「前世回忆包」，就能开出所示人物和月龄。</p>
+    </header>
+    <section class="panel">
+      <label class="stack" for="past-life-search">名人姓名
+        <input id="past-life-search" type="search" placeholder="例如 李白、白、li bai" autocomplete="off"
+          maxlength="100" aria-describedby="past-life-status" disabled>
+      </label>
+      <p id="past-life-status" class="hint" aria-live="polite">正在加载名人表。</p>
+      <section id="selected-card" class="past-selection" aria-labelledby="past-life-selected" hidden>
+        <h2 id="past-life-selected"></h2>
+        <div class="code-line">
+          <code id="past-life-input"></code>
+          <button id="past-life-copy" type="button">复制前世包输入</button>
+        </div>
+        <p id="past-life-card-status" class="hint" aria-live="polite"></p>
+        <div id="past-life-card"></div>
+      </section>
+      <ul id="past-life-results" class="past-results" aria-label="名人搜索结果"></ul>
+      <nav id="past-life-pages" class="past-pages" aria-label="名人结果分页" hidden>
+        <button id="past-life-previous" type="button">上一页</button>
+        <span id="past-life-page"></span>
+        <button id="past-life-next" type="button">下一页</button>
+      </nav>
+    </section>
+  </main>
+</body>
+</html>

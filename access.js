@@ -8,7 +8,7 @@ let current = -1;
 
 function proceed() {
   const target = new URLSearchParams(location.search).get('next');
-  location.replace(target === 'names.html' ? './names.html' : './');
+  location.replace(['names.html', 'past-life.html'].includes(target) ? './' + target : './');
 }
 
 function showQuestion() {

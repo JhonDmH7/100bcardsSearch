@@ -85,6 +85,15 @@ article { border: 1px solid var(--border); border-radius: 12px; padding: 15px; }
 #pagination, #name-pagination { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 18px; font-size: 13px; }
 .names-page { max-width: 820px; }
 .names-page .page-heading p { line-height: 1.65; }
+.past-results { list-style: none; padding: 0; margin: 16px 0 0; display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 8px; }
+.past-results button { width: 100%; text-align: left; display: grid; gap: 3px; overflow-wrap: anywhere; }
+.past-results button[aria-pressed=true] { background: #e1eee6; border-color: var(--accent); }
+.past-results button span { font-size: 12px; color: var(--muted); }
+.past-pages { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; font-size: 13px; }
+.past-selection { margin-bottom: 18px; }
+.past-selection .code-line { margin: 8px 0; }
+.past-selection #past-life-card-status:empty { display: none; }
 .name-search-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 9px; }
 #name-status { margin: 14px 0 0; }
 #name-table { margin-top: 16px; width: 100%; border-collapse: collapse; table-layout: fixed; }
