@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>前世名人 · 百亿卡片检索</title>
-  <link rel="stylesheet" href="./style.css">
-  <script type="module" src="./past-life.js"></script>
+  <link rel="stylesheet" href="./style.css?v=2">
+  <script type="module" src="./past-life.js?v=2"></script>
 </head>
 <body>
   <main class="names-page">
@@ -19,10 +19,18 @@
       <p>选中名人后，把对应文字粘贴到原版的「前世回忆包」，就能开出所示人物和月龄。</p>
     </header>
     <section class="panel">
-      <label class="stack" for="past-life-search">名人姓名
-        <input id="past-life-search" type="search" placeholder="例如 李白、白、li bai" autocomplete="off"
-          maxlength="100" aria-describedby="past-life-status" disabled>
-      </label>
+      <div class="past-controls">
+        <label class="stack" for="past-life-search">名人姓名
+          <input id="past-life-search" type="search" placeholder="例如 李白、白、li bai" autocomplete="off"
+            maxlength="100" aria-describedby="past-life-status" disabled>
+        </label>
+        <label class="stack" for="past-life-sort">排序
+          <select id="past-life-sort" disabled>
+            <option value="name">按姓名</option>
+            <option value="rarity">按稀有度（高到低）</option>
+          </select>
+        </label>
+      </div>
       <p id="past-life-status" class="hint" aria-live="polite">正在加载名人表。</p>
       <section id="selected-card" class="past-selection" aria-labelledby="past-life-selected" hidden>
         <h2 id="past-life-selected"></h2>

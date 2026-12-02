@@ -4,10 +4,12 @@ const scanBatch = 50_000;
 const finalBatch = 1_000;
 const rarityRank = { N: 0, R: 1, SR: 2, SSR: 3, UR: 4 };
 
+export const compareCardRarity = (a, b) => rarityRank[b.rarity] - rarityRank[a.rarity];
+
 export function addCardsByRarity(results, cards) {
   if (!cards.length) return;
   results.push(...cards);
-  results.sort((a, b) => rarityRank[b.rarity] - rarityRank[a.rarity]);
+  results.sort(compareCardRarity);
 }
 
 export async function searchWithinBudget(engine, query, range, {

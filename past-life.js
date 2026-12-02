@@ -1,17 +1,21 @@
 import { createCardView, months } from './card-view.js';
 import { requireQuiz } from './gate.js';
 import { normalizePinyin } from './name-pinyin.js';
+import { compareCardRarity } from './search-job.js?v=2';
 
 await requireQuiz('past-life.html');
 
 const get = id => document.getElementById(id);
 const field = get('past-life-search');
+const sort = get('past-life-sort');
 const status = get('past-life-status');
 const results = get('past-life-results');
 const selection = get('selected-card');
 const cardStatus = get('past-life-card-status');
 const cardView = get('past-life-card');
 const format = new Intl.NumberFormat('zh-CN');
+const names = new Intl.Collator('zh-CN');
+const compareName = (left, right) => names.compare(left.name, right.name);
 const size = 24;
 let index;
 let matches = [];
@@ -61,25 +65,26 @@ function render() {
   get('past-life-next').disabled = page + 1 >= pages;
 }
 
+function sortResults() {
+  matches.sort(sort.value === 'rarity'
+    ? (left, right) => compareCardRarity(left, right) || compareName(left, right)
+    : compareName);
+  page = 0;
+  render();
+}
+
 async function search() {
   const request = ++searchRequest;
   const query = normalizePinyin(field.value);
   try {
     const readings = /[a-z]/.test(query) ? (await import('./pinyin-data.js')).pinyinReadings : null;
     if (request !== searchRequest) return;
-    const exact = [];
-    const partial = [];
-    for (const entry of index.rows) {
-      const { searchableName, searchableLatin } = entry;
-      if (query && (query === searchableName || query === searchableLatin)) exact.push(entry);
-      else if (!query || searchableName.includes(query) || searchableLatin.includes(query) ||
-        (readings && pinyinMatch(searchableName, query, readings))) partial.push(entry);
-    }
-    matches = [...exact, ...partial];
-    page = 0;
+    matches = index.rows.filter(({ searchableName, searchableLatin }) =>
+      !query || searchableName.includes(query) || searchableLatin.includes(query) ||
+      (readings && pinyinMatch(searchableName, query, readings)));
     status.textContent = query ? '找到 ' + format.format(matches.length) + ' 位名人。' :
       '共 ' + format.format(index.rows.length) + ' 位名人，支持汉字、拼音及部分姓名。';
-    render();
+    sortResults();
   } catch (error) {
     if (request === searchRequest) status.textContent = '搜索失败。' + error.message;
   }
@@ -122,6 +127,7 @@ get('past-life-copy').addEventListener('click', async event => {
 });
 field.addEventListener('input', event => { if (!event.isComposing) void search(); });
 field.addEventListener('compositionend', () => void search());
+sort.addEventListener('change', sortResults);
 get('past-life-previous').addEventListener('click', () => { page--; render(); });
 get('past-life-next').addEventListener('click', () => { page++; render(); });
 
@@ -133,8 +139,8 @@ try {
     row.searchableName = normalizePinyin(row.name);
     row.searchableLatin = normalizePinyin(row.latin ?? '').replace(/[^a-z0-9]/g, '');
   }
-  index.rows.sort((left, right) => left.name.localeCompare(right.name, 'zh-CN'));
   field.disabled = false;
+  sort.disabled = false;
   await search();
 } catch (error) {
   status.textContent = error.message;
