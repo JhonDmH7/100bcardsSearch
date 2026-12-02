@@ -15,6 +15,10 @@ let page = 0;
 let displayedPage = -1;
 let pollTimer;
 let pollRequest = 0;
+let previewTimer;
+let previewRequest = 0;
+const nameField = form.elements.name;
+const preview = get('name-preview');
 
 function duration(seconds) {
   if (seconds < 1) return seconds ? '不到 1 秒' : '无需扫描';
@@ -22,6 +26,31 @@ function duration(seconds) {
   if (seconds < 3600) return Math.round(seconds / 6) / 10 + ' 分钟';
   return Math.round(seconds / 360) / 10 + ' 小时';
 }
+
+function scheduleNamePreview(ready = true) {
+  clearTimeout(previewTimer);
+  const request = ++previewRequest;
+  const name = nameField.value.trim();
+  preview.textContent = '';
+  if (!ready || !name) return;
+  previewTimer = setTimeout(async () => {
+    try {
+      const { cultures, presets } = await api('name-preview', 'POST', { name });
+      if (request !== previewRequest) return;
+      const namesOf = keys => keys.map(key => labels[key] ?? key).join('、');
+      const poolNote = cultures.length
+        ? '姓名库可组合，文化包括' + namesOf(cultures) + '。'
+        : '各文化的姓名库都无法组合这个姓名。';
+      preview.textContent = poolNote + (presets.length ? '命中预设人物，文化包括' + namesOf(presets) + '。' : '');
+    } catch (error) {
+      if (request === previewRequest) preview.textContent = '姓名库检查失败。' + error.message;
+    }
+  }, 200);
+}
+
+nameField.addEventListener('compositionstart', () => scheduleNamePreview(false));
+nameField.addEventListener('compositionend', () => scheduleNamePreview());
+nameField.addEventListener('input', event => scheduleNamePreview(!event.isComposing));
 
 function invalidate() {
   query = null;

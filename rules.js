@@ -6237,4 +6237,14 @@ function card(id, ages = null, filters = {}) {
 globalThis.api = { bounds, cultures: Object.keys(NAME_POOLS), fixed, normal, prepare, scan, card,
   allSkillCandidateIds, indexNames };
 
+
+globalThis.api.namePreview = name => {
+  const target = normal(name);
+  if (!target) return { cultures: [], presets: [] };
+  const cultures = Object.keys(NAME_POOLS).filter(profile =>
+    possibleName(target, profile, 'm') || possibleName(target, profile, 'f'));
+  const presets = [...new Set(fixed.filter(person => person.names.includes(target)).map(person => person.profile))];
+  return { cultures, presets };
+};
+
 globalThis.rulesVersion = "c0b0fe7ffd6e";

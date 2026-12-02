@@ -40,6 +40,7 @@ async function lookup(current, query, prepared) {
 
 function dispatch(path, method, raw) {
   if (path === 'config') return { bounds: engine.bounds, cultures: engine.cultures, version: globalThis.rulesVersion };
+  if (path === 'name-preview') return engine.namePreview(raw.name);
   if (path === 'names') return engine.indexNames(Float64Array.from(raw.ids));
   if (path === 'card') return engine.card(raw.id);
   if (method === 'POST' && (path === 'estimate' || path === 'search')) {
